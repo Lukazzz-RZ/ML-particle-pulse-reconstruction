@@ -17,6 +17,8 @@ This project investigates how to recover individual events from digitized Microm
 
 ## Results
 
+The main comparison is between a classical inverse problem with a fixed detector response and learned reconstruction when response parameters vary. The learned estimates can be used as initial conditions for nonlinear refinement.
+
 ![Timing and amplitude errors](figures/transformer_error_summary.png)
 
 The experiments suggest accurate timing estimates under the tested synthetic conditions; amplitude reconstruction remains more challenging. The figures are **exploratory results, not validated performance on an independent real-detector dataset**.
@@ -82,7 +84,15 @@ The ROOT example currently uses a **hard-coded local filename and event index**.
 
 ## Scope
 
-This is a research and exploration project rather than a production reconstruction system. No automated benchmark or test suite is currently included. The numerical results mainly concern synthetically generated waveforms, and model training does not yet guarantee identical results across runs.
+This is a research and exploration project rather than a production reconstruction system. An automated model-loading and inference smoke test is included, but a quantitative benchmark and a comprehensive test suite are not yet available. The numerical results mainly concern synthetically generated waveforms, and model training does not yet guarantee identical results across runs.
+
+## Reproducibility roadmap
+
+- Fixed-seed synthetic evaluation dataset with documented noise and pulse-overlap regimes.
+- Comparison of least squares, network predictions and refined estimates using timing/amplitude errors and runtime on the same held-out waveforms.
+- Configurable ROOT input and validation with independent real-detector data where access permits.
+
+These are future evaluation steps, not completed benchmarks.
 
 ## Further reading
 
