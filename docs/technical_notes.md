@@ -91,11 +91,11 @@ measured signal = detector response * event sequence + noise
 
 The objective is to infer the original events from the convoluted detector signal.
 
-![Convolved signal problem](../figures/convolved_signal_problem.png)
+![Convolved signal problem](../figures/convolved_signal_problem_en.svg)
 
 A reconstructed event sequence should identify where the underlying pulses are located and estimate their amplitudes.
 
-![Objective signal and events](../figures/objective_signal_events.png)
+![Objective signal and events](../figures/objective_signal_events_en.svg)
 
 ---
 
@@ -207,7 +207,7 @@ The first stage assumes that the detector transfer function is fixed and known.
 
 Under this assumption, the problem becomes much simpler. A first fit assuming a single event is used to estimate the center and scale of the group of pulses.
 
-![Fixed single-delta fit](../figures/fixed_single_delta_fit.png)
+![Fixed single-delta fit](../figures/fixed_single_delta_fit_en.svg)
 
 Once a compact time window is defined, the problem can be written as a linear system:
 
@@ -233,11 +233,11 @@ For the fixed transfer function, the reconstruction can be solved with high prec
 
 The timing reconstruction error is essentially negligible in the controlled synthetic scenario.
 
-![Fixed transfer timing error](../figures/fixed_transfer_time_error.png)
+![Fixed transfer timing error](../figures/fixed_transfer_time_error_en.svg)
 
 The amplitude reconstruction error is also very small.
 
-![Fixed transfer amplitude error](../figures/fixed_transfer_amplitude_error.png)
+![Fixed transfer amplitude error](../figures/fixed_transfer_amplitude_error_en.svg)
 
 This method has clear advantages:
 
@@ -299,19 +299,19 @@ The EDR model is first tested in a simpler scenario with fixed `a` and `b`.
 
 For this case, the model performs reasonably well.
 
-![EDR fixed delta count error](../figures/edr_fixed_delta_count_error.png)
+![EDR fixed delta count error](../figures/edr_fixed_delta_count_error_en.svg)
 
 The class-wise behavior gives additional information about how well the model predicts the number of events.
 
-![EDR fixed class accuracy](../figures/edr_fixed_class_accuracy.png)
+![EDR fixed class accuracy](../figures/edr_fixed_class_accuracy_en.svg)
 
 However, when the transfer-function parameters are allowed to vary, the EDR approach becomes less reliable.
 
-![EDR variable delta count error](../figures/edr_variable_delta_count_error.png)
+![EDR variable delta count error](../figures/edr_variable_delta_count_error_en.svg)
 
 In the variable-transfer-function case, the model tends to predict the maximum allowed number of pulses. This behavior suggests that a more specialized architecture is needed.
 
-![EDR variable confusion matrix](../figures/edr_variable_confusion_matrix.png)
+![EDR variable confusion matrix](../figures/edr_variable_confusion_matrix_en.svg)
 
 This leads to the development of the specialist Transformer model.
 
@@ -422,13 +422,13 @@ N_max = 10
 
 The prediction errors for time and amplitude are analyzed signal by signal.
 
-![Transformer error summary](../figures/transformer_error_summary.png)
+![Transformer error summary](../figures/transformer_error_summary_en.svg)
 
 The results show that timing reconstruction is accurate, while amplitude reconstruction remains more difficult.
 
 The transfer-function coefficients `a` and `b` are reconstructed with small residuals.
 
-![Transformer coefficient results](../figures/transformer_coefficient_results.png)
+![Transformer coefficient results](../figures/transformer_coefficient_results_en.svg)
 
 The main result is:
 
