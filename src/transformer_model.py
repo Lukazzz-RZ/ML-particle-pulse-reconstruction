@@ -16,7 +16,7 @@ T_MIN, T_MAX  = 100, 300
 A_B_MIN       = 0.9*3 * (1 - MUTADOR)
 A_B_MAX       = 1.1*3 * (1 + MUTADOR)
 
-# --------------- SEÑALES ----------------
+# --------------- SIGNALS ----------------
 
 def H_variable(t, a, b, C):
     t_scaled = np.clip(t, 0, None) / 20
@@ -85,47 +85,47 @@ def build_transformer_model(L, max_d):
     inp_t0 = tf.keras.Input(shape=(1,), name="t0_central")
     inp_Atot = tf.keras.Input(shape=(1,), name="A_total")
 
-    # Convolución inicial más potente
+    # Initial convolutional feature extraction
     x = layers.Conv1D(256, 5, padding="same", activation="relu")(inp_senal)
     x = layers.LayerNormalization()(x)
 
-    # Conv1D dilatada para mayor campo receptivo
+    # Dilated Conv1D for a wider receptive field
     x = layers.Conv1D(256, 3, padding="same", dilation_rate=2, activation="relu")(x)
     x = layers.LayerNormalization()(x)
 
-    # Bloque de atención multi-cabeza
+    # Multi-head attention block
     attn_output = layers.MultiHeadAttention(num_heads=4, key_dim=64)(x, x)
     x = layers.Add()([x, attn_output])
     x = layers.LayerNormalization()(x)
 
-    # Feed-forward residual
+    # Residual feed-forward block
     ff = layers.Dense(256, activation="relu")(x)
     ff = layers.Dense(256)(ff)
     x = layers.Add()([x, ff])
     x = layers.LayerNormalization()(x)
 
-    # Pooling global para vectorizar
+    # Global pooling to obtain a feature vector
     x = layers.GlobalAveragePooling1D()(x)
 
-    # Concatenar inputs auxiliares
+    # Concatenate auxiliary inputs
     x = layers.Concatenate()([x, inp_t0, inp_Atot])
 
-    # Capas densas con dropout
+    # Dense layers with dropout
     x = layers.Dense(256, activation="relu")(x)
     x = layers.Dropout(0.4)(x)
     x = layers.Dense(256, activation="relu")(x)
     x = layers.Dropout(0.3)(x)
 
-    # Expandir para cada delta
+    # Expand for each pulse
     x_rep = layers.RepeatVector(max_d)(x)
 
-    # LSTM bidireccional más profundo
+    # Deep bidirectional LSTM
     x_rep = layers.Bidirectional(layers.LSTM(128, return_sequences=True))(x_rep)
     x_rep = layers.Bidirectional(layers.LSTM(64, return_sequences=True))(x_rep)
 
-    # Salidas
+    # Outputs
 
-    # Tiempos t0
+    # Arrival times t0
     t_raw = layers.Dense(1)(x_rep)
     t_out = Clip(T_MIN, T_MAX)(layers.Add()([t_raw, layers.RepeatVector(max_d)(inp_t0)]))
 
@@ -134,15 +134,15 @@ def build_transformer_model(L, max_d):
     A_weights = layers.Softmax(axis=1)(A_logits)
     A_out = layers.Multiply()([A_weights, layers.RepeatVector(max_d)(inp_Atot)])
 
-    # Coeficiente C
+    # Coefficient C
     C_raw = layers.Dense(1)(x_rep)
     C_out = layers.Rescaling(scale=0.4, offset=0.8)(layers.Activation("sigmoid")(C_raw))
 
-    # Coeficiente a
+    # Coefficient a
     a_raw = layers.Dense(1)(x_rep)
     a_out = layers.Rescaling(scale=A_B_MAX - A_B_MIN, offset=A_B_MIN)(layers.Activation("sigmoid")(a_raw))
 
-    # Coeficiente b
+    # Coefficient b
     b_raw = layers.Dense(1)(x_rep)
     b_out = layers.Rescaling(scale=A_B_MAX - A_B_MIN, offset=A_B_MIN)(layers.Activation("sigmoid")(b_raw))
 
@@ -150,7 +150,7 @@ def build_transformer_model(L, max_d):
 
     return tf.keras.Model([inp_senal, inp_t0, inp_Atot], out)
 
-# ------------- MÉTRICAS Y PÉRDIDAS ------------
+# ------------- METRICS AND LOSSES ------------
 
 def error_medio_tiempos(y_true, y_pred):
     mask = tf.cast(y_true[..., 1:2] > 0, tf.float32)
@@ -179,7 +179,7 @@ if __name__ == "__main__":
     mp.set_global_policy("float32")
     os.makedirs("models", exist_ok=True)
 
-    # Generar datos
+    # Generate data
     signals, t0s, ylab, coefs, atot = Generar_Datos_Etiquetados(
         7500 * MAX_DELTAS, max_d=MAX_DELTAS
     )
@@ -192,9 +192,9 @@ if __name__ == "__main__":
         [ylab.reshape(-1, MAX_DELTAS, 2), coefs.reshape(-1, MAX_DELTAS, 3)], axis=-1
     ).astype(np.float32)
 
-    # Decide si crear modelo nuevo o cargar existente
+    # Select a new or existing model
     if args.resume and os.path.exists("models/best_model.keras"):
-        print("[INFO] Cargando modelo existente...")
+        print("[INFO] Loading existing model...")
         model = tf.keras.models.load_model(
             "models/best_model.keras",
             custom_objects={
@@ -204,7 +204,7 @@ if __name__ == "__main__":
             },
         )
     else:
-        print("[INFO] Creando modelo nuevo...")
+        print("[INFO] Creating new model...")
         model = build_transformer_model(SIGNAL_LENGTH, MAX_DELTAS)
 
     opt = Adam(1e-4, clipnorm=1.0)
@@ -221,7 +221,7 @@ if __name__ == "__main__":
         "models/best_model.keras", save_best_only=True, verbose=1
     )
 
-    # Entrenamiento
+    # Training
     model.fit(
         [x1, x2, x3],
         y,
@@ -231,5 +231,5 @@ if __name__ == "__main__":
         callbacks=[reduce_lr, early_stop, checkpoint],
     )
 
-    # Guardar modelo final
+    # Save the final model
     model.save("models/transformer_10_25_5perc.keras")

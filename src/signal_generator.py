@@ -5,7 +5,7 @@ from tensorflow.keras import layers, models
 import pandas as pd
 import matplotlib.pyplot as plt
 
-# ==== CONFIGURACION ====
+# ==== CONFIGURATION ====
 MAX_DELTAS = 5
 SIGNAL_LENGTH = 512
 MUTADOR = 0.05
@@ -16,12 +16,12 @@ T_MAX = 300
 A_B_MIN = 3 * (1 - MUTADOR)
 A_B_MAX = 3 * (1 + MUTADOR)
 
-##### FUNCION DE TRANSFERENCIA VARIABLE #####
+##### VARIABLE TRANSFER FUNCTION #####
 def H_variable(t, a, b, C):
     t_scaled = np.clip(t, 0, None) / 20
     return C * np.exp(-a * t_scaled) * t_scaled**b * np.sin(t_scaled)
 
-##### GENERACION DE SEÑALES #####
+##### SIGNAL GENERATION #####
 def Generar_Senal(IDEAL, deltas, snr=3e-2, p=0.5, t=None):
     if t is None:
         t = np.linspace(0, 511, 512)
@@ -58,7 +58,7 @@ def Generar_Datos_Etiquetados(n_samples, min_deltas=1, max_deltas=8, mutador=MUT
                 if mutador == 0:
                     C, a, b = 1.0, 3.0, 3.0
                 else:
-                    C = 1.0 # Fijado por el momento
+                    C = 1.0 # Fixed coefficient in this model
                     a = np.random.uniform(A_B_MIN, A_B_MAX)
                     b = np.random.uniform(A_B_MIN, A_B_MAX)
                 deltas.append((t0, A, C, a, b))
@@ -88,7 +88,7 @@ def Generar_Datos_Etiquetados(n_samples, min_deltas=1, max_deltas=8, mutador=MUT
             np.stack(etiquetas),
             np.stack(coeficientes))
 
-##### METRICA Y PÉRDIDAS #####
+##### METRICS AND LOSSES #####
 def error_medio_tiempos(y_true, y_pred):
     mask = tf.cast(y_true[..., 1:2] > 0, tf.float32)
     t_true = y_true[..., 0:1]
@@ -101,7 +101,7 @@ def mse_sin_padding(y_true, y_pred):
     error = tf.square(y_true - y_pred) * mask
     return tf.reduce_sum(error) / (tf.reduce_sum(mask) + 1e-6)
 
-##### FUNCION DE LECTURA ####
+##### DATA READING ####
 def Leer_Datos(ruta_signals, ruta_etiquetas, ruta_coef):
     signals = pd.read_csv(ruta_signals, header=None).values
     etiquetas = pd.read_csv(ruta_etiquetas, header=None).values

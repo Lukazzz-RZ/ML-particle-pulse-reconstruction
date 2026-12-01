@@ -6,7 +6,7 @@ from tkinter import filedialog
 from matplotlib.lines import Line2D
 import ast
 
-# ------------------ FUNCIONES AUXILIARES ------------------
+# ------------------ HELPER FUNCTIONS ------------------
 
 def reparar_array_string(s):
 
@@ -28,7 +28,7 @@ def string_a_lista(txt, col_name, row_idx):
         else:
             return []
     except Exception as e:
-        print(f"[WARN] Fila {row_idx} col '{col_name}': {e}. Se devuelve [].")
+        print(f"[WARN] Row {row_idx} col '{col_name}': {e}. Returning [].")
         return []
 
 def cargar_resultados(path_csv):
@@ -107,13 +107,13 @@ def visualizar_indice(df, idx):
     plt.tight_layout()
     plt.show()
 
-# ------------------ EJECUCIÓN ------------------
+# ------------------ EXECUTION ------------------
 
 if __name__ == "__main__":
 
     root = tk.Tk()
     root.withdraw()
-    path = filedialog.askopenfilename(title="Selecciona archivo de resultados (.csv)", filetypes=[("CSV files", "*.csv")])
+    path = filedialog.askopenfilename(title="Select results file (.csv)", filetypes=[("CSV files", "*.csv")])
     
     if not path:
         print("No file selected.")
@@ -124,7 +124,7 @@ if __name__ == "__main__":
 
     while True:
         try:
-            idx = int(input("\nIntroduce un índice para visualizar (-1 para salir): "))
+            idx = int(input("\nEnter an index to display (-1 to exit): "))
             if idx == -1:
                 break
             visualizar_indice(df, idx)

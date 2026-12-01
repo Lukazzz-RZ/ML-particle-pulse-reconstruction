@@ -36,20 +36,20 @@ def refinar_componentes_taylor(signal, t0s, t, a0=3.0, b0=3.0, alpha=0.0001):
 
     M = np.column_stack(bloques)
 
-    # Verificación de estabilidad
+    # Stability check
     cond = np.linalg.cond(M)
-    print(f"[INFO] Condición de la matriz: cond = {cond:.2e}")
+    print(f"[INFO] Matrix condition: cond = {cond:.2e}")
 
-    # Normalización de columnas para estabilidad
+    # Normalize columns for numerical stability
     scaler = StandardScaler()
     M_scaled = scaler.fit_transform(M)
 
-    # Ajuste con Ridge regression (regularización L2)
+    # Fit with ridge regression (L2 regularization)
     reg = Ridge(alpha=alpha, fit_intercept=False)
     reg.fit(M_scaled, signal)
     coef_scaled = reg.coef_
 
-    # Desescalar coeficientes a escala original
+    # Rescale coefficients to their original units
     coef = coef_scaled / scaler.scale_
 
     componentes = []
@@ -83,7 +83,7 @@ def Fit_transfer(N, signal, t=np.arange(512)):
                 return idx
         return 0
 
-    # -------- Ajuste inicial global para centrar ventana --------
+    # -------- Initial global fit to center the window --------
     x0 = [estimar_t0(signal, 0.15), np.max(signal), 3*np.max(signal), 3*np.max(signal)]
     bounds = [
         (0, 511),          # t0
@@ -179,7 +179,7 @@ def procesar_fit(fit, taylor_diffs=None, umbral_amp = 0.05, tolerancia_t0=0.1):
             for i in idxs:
                 A_i = fit[2*i + 1]
                 if A_i < 1e-6:
-                    continue  # evita división por cero o inestabilidades
+                    continue  # Avoid division by zero or instability
                 rel = np.array(taylor_diffs[2*i:2*i + 2])
                 suma_ponderada += A_i * rel
                 peso_total += A_i

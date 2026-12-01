@@ -11,7 +11,7 @@ from tensorflow.keras.models import load_model
 from scipy.optimize import least_squares
 import matplotlib.pyplot as plt
 
-###### CONFIGURACION ######
+###### CONFIGURATION ######
 MAX_DELTAS = 10
 SIGNAL_LENGTH = 512
 MUTADOR = 0.05
@@ -21,17 +21,17 @@ A_B_MIN = 0.9 * 3 * (1 - MUTADOR)
 A_B_MAX = 1.1 * 3 * (1 + MUTADOR)
 
 MODEL_PATH = "models/best_model.keras"
-N_TEST = 10  # SEÑALES A PROCESAR
+N_TEST = 10  # SIGNALS TO PROCESS
 OUT_DIR = "results"
 
-###### FUNCIONES DE SEÑAL ######
+###### SIGNAL FUNCTIONS ######
 
 def H_variable(t: np.ndarray, a: float, b: float, C: float) -> np.ndarray:
-    """Respuesta impulso parametrizada."""
+    """Parametric impulse response."""
     t_scaled = np.clip(t, 0.0, None) / 20.0
     return C * np.exp(-a * t_scaled) * t_scaled**b * np.sin(t_scaled)
 
-# GENERADOR SEÑAL (ADAPTADO)
+# SIGNAL GENERATOR
 def Generar_Senal(
     ideal: bool,
     deltas: List[Tuple[float, float, float, float, float]],
@@ -85,7 +85,7 @@ def Generar_Datos_Etiquetados(n: int, min_d: int = 1, max_d: int = 8, mut: float
         np.array(a_tot, dtype=np.float32),
     )
 
-###### CAPAS Y PÉRDIDAS ######
+###### LAYERS AND LOSSES ######
 
 class Clip(layers.Layer):
     def __init__(self, vmin=T_MIN, vmax=T_MAX, **kw):
@@ -104,7 +104,7 @@ class Clip(layers.Layer):
 def mse_sin_padding(y_true, y_pred):
     return tf.reduce_mean(tf.square(y_true - y_pred))
 
-###### FUNCIONES AUXILIARES ######
+###### HELPER FUNCTIONS ######
 
 def funcion_objetivo(params: np.ndarray, t: np.ndarray, señal_obs: np.ndarray, max_d: int):
     señal_pred = np.zeros_like(señal_obs)
@@ -146,7 +146,7 @@ def optimizar_subconjunto(
     params[idx_var] = res.x
     return params
 
-###### REFINADO CUASIESTÁTICO ######
+###### QUASI-STATIC REFINEMENT ######
 
 def refinar_tiempos_y_amplitudes(
     params: np.ndarray,
@@ -156,7 +156,7 @@ def refinar_tiempos_y_amplitudes(
     n_iter: int = 5,
     ) -> np.ndarray:
 
-    """Ajusta A y t₀ (enteros) de cada pulso durante `n_iter` pasadas."""
+    """Refine A and integer t₀ for each pulse over `n_iter` passes."""
 
     A_base = params[[5 * i + 1 for i in range(max_d)]].copy()
     for _ in range(n_iter):
@@ -169,7 +169,7 @@ def refinar_tiempos_y_amplitudes(
             a_i = params[base + 3]
             b_i = params[base + 4]
 
-            # Residual sin el pulso i
+            # Residual excluding pulse i
             resid = señal_obs.copy()
             for j in range(max_d):
                 if j == i:
@@ -178,7 +178,7 @@ def refinar_tiempos_y_amplitudes(
                 t0_j, A_j, C_j, a_j, b_j = params[b2 : b2 + 5]
                 resid -= A_j * H_variable(t - t0_j, a_j, b_j, C_j)
 
-            # Barrido t₀ ±1 bin (enteros)
+            # Scan integer t₀ within ±1 bin
             best_t0, best_A, best_err = t0_i, A_i, np.inf
             for t0_int in range(max(T_MIN, t0_i - 1), min(T_MAX, t0_i + 1) + 1):
                 phi = H_variable(t - t0_int, a_i, b_i, C_i)
@@ -203,14 +203,14 @@ def ajustar_prediccion_completa(
     tol: float = 1e-10,
     ) -> np.ndarray:
     
-    """Repite el ajuste completo (a/b → A → t₀ → refino) hasta `ciclos` veces
-    o hasta que la mejora de la norma L2 sea < `tol`."""
+    """Repeat the full fit (a/b → A → t₀ → refinement) up to `ciclos` times
+    or until the improvement in L2 norm is below `tol`."""
 
     params = params_iniciales.copy()
     prev_norm = np.linalg.norm(funcion_objetivo(params, t, señal_obs, max_d))
 
     for _ in range(ciclos):
-        # --- Fase 1: ajustar a y b ---
+        # --- Stage 1: fit a and b ---
         idx_ab = [5 * i + 3 for i in range(max_d)] + [5 * i + 4 for i in range(max_d)]
         params = optimizar_subconjunto(
             params,
@@ -222,7 +222,7 @@ def ajustar_prediccion_completa(
             np.full(len(idx_ab), A_B_MAX),
         )
 
-        # --- Fase 2: ajustar amplitudes A (±50 %) ---
+        # --- Stage 2: fit amplitudes A (±50 %) ---
         idx_A = [5 * i + 1 for i in range(max_d)]
         A0 = params[idx_A].copy()
         params = optimizar_subconjunto(
@@ -235,7 +235,7 @@ def ajustar_prediccion_completa(
             1.25 * A0,
         )
 
-        # --- Fase 3: ajustar tiempos t₀ (±1 bin) ---
+        # --- Stage 3: fit arrival times t₀ (±1 bin) ---
         idx_t0 = [5 * i for i in range(max_d)]
         t0_orig = params[idx_t0].copy()
         params = optimizar_subconjunto(
@@ -248,7 +248,7 @@ def ajustar_prediccion_completa(
             np.minimum(T_MAX, t0_orig + 1),
         )
 
-        # --- Ejecución de refinado ---
+        # --- Run refinement ---
         params = refinar_tiempos_y_amplitudes(params, t, señal_obs, max_d)
         curr_norm = np.linalg.norm(funcion_objetivo(params, t, señal_obs, max_d))
         if prev_norm - curr_norm < tol:
@@ -257,15 +257,15 @@ def ajustar_prediccion_completa(
 
     return params
 
-###### OTRAS FUNCIONES ######
+###### ADDITIONAL FUNCTIONS ######
 
 def reconstruir_deltas(vec: np.ndarray):
-    """Convierte vector [t0,A,t0,A,...] en lista de tuplas excluyendo padding."""
+    """Convert [t0,A,t0,A,...] into a list of tuples, excluding padding."""
     return [(vec[i], vec[i + 1]) for i in range(0, len(vec), 2) if vec[i + 1] > 0]
 
 
 def agrupar_pred(salida: np.ndarray, A_min: float = 1):
-    """Agrupa predicciones que caen en el mismo bin entero y suma amplitudes."""
+    """Group predictions in the same integer bin and sum their amplitudes."""
     d = defaultdict(list)
     for t, A, *_ in salida:
         if A < A_min:
@@ -297,38 +297,38 @@ if __name__ == "__main__":
 
         pred_raw = model.predict([sig, t0, Atot], verbose=0)[0]
 
-        ###### Ajuste completo iterado ######
+        ###### Iterative full fit ######
         params_ajustados = ajustar_prediccion_completa(
             tiempo_vector, sigs[i], pred_raw.flatten(), MAX_DELTAS, ciclos=15
         )
         pred_ajustada = params_ajustados.reshape(MAX_DELTAS, 5)
         pred_proc_ajustada = agrupar_pred(pred_ajustada)
 
-        ###### VISUALIZADO #####
+        ###### VISUALIZATION #####
         reales = reconstruir_deltas(y_lab[i])
 
         coefs_real = []
         coefs_pred = []
         for j in range(MAX_DELTAS):
-            # Coeficientes reales
+            # True coefficients
             c_r = coefs[i][3 * j + 0]
             a_r = coefs[i][3 * j + 1]
             b_r = coefs[i][3 * j + 2]
             coefs_real.append((c_r, a_r, b_r))
 
-            # Coeficientes predichos (C fijo a 1)
+            # Predicted coefficients (C fixed at 1)
             c_p = pred_ajustada[j, 2]
             a_p = pred_ajustada[j, 3]
             b_p = pred_ajustada[j, 4]
             coefs_pred.append((c_p, a_p, b_p))
 
-        # Señal reconstruida y residual
+        # Reconstructed signal and residual
         señal_pred = np.zeros_like(tiempo_vector)
         for t0_p, A_p, C_p, a_p, b_p in pred_ajustada:
             señal_pred += A_p * H_variable(tiempo_vector - t0_p, a_p, b_p, C_p)
         residual_norm = np.linalg.norm(sigs[i] - señal_pred)
 
-        # Impresión en consola 
+        # Console output 
         print(f"\n[{i+1}/{N_TEST}] ----------------------------")
         print("True     t,A :", reales)
         print("Refined  t,A:", pred_proc_ajustada if pred_proc_ajustada else "(empty)")
@@ -336,7 +336,7 @@ if __name__ == "__main__":
         print("Refined  C,a,b:", [(round(c,2), round(a,2), round(b,2)) for c,a,b in coefs_pred])
         print(f"Residual norm: {residual_norm:.6f}")
 
-        # Resumen para CSV 
+        # CSV summary 
         resumen.append({
             "idx": i,
             "t_real":       [t for t,_ in reales],
@@ -359,7 +359,7 @@ if __name__ == "__main__":
 
 
 if __name__ == "__main__":
-    ##### GRAFICADO SECUENCIAL #####
+    ##### SUMMARY PLOTS #####
 
     plt.rcParams["font.size"] = 14  
     a_real, a_pred, b_real, b_pred = [], [], [], []
@@ -367,7 +367,7 @@ if __name__ == "__main__":
     for r in resumen:
         for ar, ap, br, bp in zip(r["a_real"], r["a_pred"],
                                   r["b_real"], r["b_pred"]):
-            if ar > 0 and br > 0:      # descarta padding (-1)
+            if ar > 0 and br > 0:      # Exclude padding (-1)
                 a_real.append(ar);  a_pred.append(ap)
                 b_real.append(br);  b_pred.append(bp)
 
@@ -376,7 +376,7 @@ if __name__ == "__main__":
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5), sharey=False)
 
-    # ---- coeficiente a
+    # ---- Coefficient a
     ax1.bar(idx_a, a_real, color="tab:blue", alpha=0.4, width=0.7, label="a true")
 
     ax1.plot(idx_a, a_pred, "x", color="tab:red", markersize=7, label="a predicted")
@@ -387,7 +387,7 @@ if __name__ == "__main__":
 
     ax1.grid(True)
 
-    # Etiquetas en la base de las barras
+    # Labels at the base of the bars
     for i, val in zip(idx_b, b_real):
         ax2.text(i - 0.3, 0.05, f"{val:.2f}", ha="left", va="bottom", fontsize=11, color="tab:green")
 
@@ -397,7 +397,7 @@ if __name__ == "__main__":
     ax2.legend(loc="lower left")
     ax2.grid(True)
 
-    # ---- coeficiente b
+    # ---- Coefficient b
     ax2.bar(idx_b, b_real, color="tab:green", alpha=0.4, width=0.7, label="b true")
     ax2.plot(idx_b, b_pred, "x", color="tab:orange", markersize=7, label="b predicted")
     ax2.set_title("Coefficient b — true (bar) vs predicted (x)")
@@ -418,12 +418,12 @@ if __name__ == "__main__":
 
     err_t, err_A = [], []
     for r in resumen:
-        # tiempos
+        # Arrival times
         t_r, t_p = np.array(r["t_real"]), np.array(r["t_pred"])
         n = min(len(t_r), len(t_p))
         err_t.append(np.sum(np.abs(t_r[:n] - t_p[:n])))
 
-        # amplitudes
+        # Amplitudes
         A_r, A_p = np.array(r["A_real"]), np.array(r["A_pred"])
         nA = min(len(A_r), len(A_p))
         err_A.append(np.sum(np.abs(A_r[:nA] - A_p[:nA])))
