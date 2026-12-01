@@ -38,7 +38,6 @@ The final approach combines:
 - [How to Run](#how-to-run)
 - [Requirements](#requirements)
 - [Suggested Workflow](#suggested-workflow)
-- [Future Work](#future-work)
 - [Main Concepts](#main-concepts)
 - [Notes](#notes)
 - [Figure List](#figure-list)
@@ -246,13 +245,7 @@ This method has clear advantages:
 - computationally cheap,
 - solved in one least-squares step.
 
-However, it also has limitations:
-
-- the detector response must be known,
-- it is sensitive to noise,
-- it does not handle event-dependent variations in the transfer function.
-
-This motivates the next stage of the project.
+The fixed-response formulation assumes a known detector response. The variable-response methods below extend the study to event-dependent transfer functions and noisy signals.
 
 ---
 
@@ -461,9 +454,7 @@ signal_values
 
 and reconstructs channel-wise sampled waveforms.
 
-This part connects the synthetic reconstruction pipeline with ROOT-based detector data.
-
-ROOT files are not included in the repository.
+This interface reads compatible external ROOT datasets. Run `python -m src.root_reader path/to/events.root --event 350 --output waveform.png` from the repository root.
 
 ---
 
@@ -580,19 +571,6 @@ A typical workflow is:
 
 ---
 
-## Future Work
-
-Possible improvements include:
-
-- testing alternative activation functions for amplitude prediction,
-- adding a dedicated head to predict the number of pulses,
-- improving the post-processing and refinement stage,
-- defining confidence intervals for `a`, `b`, and `t0`,
-- applying the pipeline to larger ROOT-based detector samples,
-- comparing against sparse deconvolution methods.
-
----
-
 ## Main Concepts
 
 This project covers:
@@ -615,11 +593,11 @@ This project covers:
 
 This repository is intended as an applied machine learning and detector-signal-processing project.
 
-The goal is not to provide a final production reconstruction framework, but to explore a complete reconstruction workflow from classical deconvolution to neural-network-based reconstruction.
+The study covers a reconstruction workflow from classical deconvolution to neural-network-based reconstruction.
 
 Training data is generated synthetically at runtime.
 
-Large ROOT datasets are not included in the repository.
+The ROOT reader accepts user-provided detector datasets.
 
 ---
 
