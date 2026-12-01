@@ -277,10 +277,10 @@ def agrupar_pred(salida: np.ndarray, A_min: float = 1):
 if __name__ == "__main__":
     Path(OUT_DIR).mkdir(exist_ok=True)
 
-    print("Generando datos de prueba …")
+    print("Generating test data …")
     sigs, t0s, y_lab, coefs, atot = Generar_Datos_Etiquetados(N_TEST, max_d=MAX_DELTAS)
 
-    print("Cargando modelo …")
+    print("Loading model …")
     model = load_model(
         MODEL_PATH,
         custom_objects={"Clip": Clip, "mse_sin_padding": mse_sin_padding},
@@ -330,11 +330,11 @@ if __name__ == "__main__":
 
         # Impresión en consola 
         print(f"\n[{i+1}/{N_TEST}] ----------------------------")
-        print("Reales   t,A :", reales)
-        print("Ajustados t,A:", pred_proc_ajustada if pred_proc_ajustada else "(vacío)")
-        print("Reales   C,a,b:", [(round(c,2), round(a,2), round(b,2)) for c,a,b in coefs_real])
-        print("Ajustados C,a,b:", [(round(c,2), round(a,2), round(b,2)) for c,a,b in coefs_pred])
-        print(f"Norma residual: {residual_norm:.6f}")
+        print("True     t,A :", reales)
+        print("Refined  t,A:", pred_proc_ajustada if pred_proc_ajustada else "(empty)")
+        print("True     C,a,b:", [(round(c,2), round(a,2), round(b,2)) for c,a,b in coefs_real])
+        print("Refined  C,a,b:", [(round(c,2), round(a,2), round(b,2)) for c,a,b in coefs_pred])
+        print(f"Residual norm: {residual_norm:.6f}")
 
         # Resumen para CSV 
         resumen.append({
@@ -355,7 +355,7 @@ if __name__ == "__main__":
     # PATH
     csv_path = Path(OUT_DIR) / f"comparacion_ajuste_iterado_{N_TEST}.csv"
     pd.DataFrame(resumen).to_csv(csv_path, index=False)
-    print("\nCSV guardado en:", csv_path)
+    print("\nCSV saved to:", csv_path)
 
 
 if __name__ == "__main__":
@@ -377,12 +377,12 @@ if __name__ == "__main__":
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5), sharey=False)
 
     # ---- coeficiente a
-    ax1.bar(idx_a, a_real, color="tab:blue", alpha=0.4, width=0.7, label="a real")
+    ax1.bar(idx_a, a_real, color="tab:blue", alpha=0.4, width=0.7, label="a true")
 
-    ax1.plot(idx_a, a_pred, "x", color="tab:red", markersize=7, label="a predicho")
-    ax1.set_title("Coeficiente a – real (barra) vs. predicho (x)")
-    ax1.set_xlabel("Índice de pulso válido")
-    ax1.set_ylabel("Valor de a")
+    ax1.plot(idx_a, a_pred, "x", color="tab:red", markersize=7, label="a predicted")
+    ax1.set_title("Coefficient a — true (bar) vs predicted (x)")
+    ax1.set_xlabel("Valid pulse index")
+    ax1.set_ylabel("Value of a")
     ax1.legend(loc="lower left")
 
     ax1.grid(True)
@@ -391,18 +391,18 @@ if __name__ == "__main__":
     for i, val in zip(idx_b, b_real):
         ax2.text(i - 0.3, 0.05, f"{val:.2f}", ha="left", va="bottom", fontsize=11, color="tab:green")
 
-    ax2.set_title("Coeficiente b – real (barra) vs. predicho (x)")
-    ax2.set_xlabel("Índice de pulso válido")
-    ax2.set_ylabel("Valor de b")
+    ax2.set_title("Coefficient b — true (bar) vs predicted (x)")
+    ax2.set_xlabel("Valid pulse index")
+    ax2.set_ylabel("Value of b")
     ax2.legend(loc="lower left")
     ax2.grid(True)
 
     # ---- coeficiente b
-    ax2.bar(idx_b, b_real, color="tab:green", alpha=0.4, width=0.7, label="b real")
-    ax2.plot(idx_b, b_pred, "x", color="tab:orange", markersize=7, label="b predicho")
-    ax2.set_title("Coeficiente b – real (barra) vs. predicho (x)")
-    ax2.set_xlabel("Índice de pulso válido")
-    ax2.set_ylabel("Valor de b")
+    ax2.bar(idx_b, b_real, color="tab:green", alpha=0.4, width=0.7, label="b true")
+    ax2.plot(idx_b, b_pred, "x", color="tab:orange", markersize=7, label="b predicted")
+    ax2.set_title("Coefficient b — true (bar) vs predicted (x)")
+    ax2.set_xlabel("Valid pulse index")
+    ax2.set_ylabel("Value of b")
     ax2.legend()
     ax2.grid(True)
 
@@ -431,14 +431,14 @@ if __name__ == "__main__":
     fig, ax = plt.subplots(1, 2, figsize=(13, 4), sharex=True)
 
     ax[0].plot(err_t, marker="o", lw=1.5)
-    ax[0].set_title("Σ |Δt| por señal")
-    ax[0].set_xlabel("Índice de señal")
-    ax[0].set_ylabel("Error total en muestras")
+    ax[0].set_title("Σ |Δt| per signal")
+    ax[0].set_xlabel("Signal index")
+    ax[0].set_ylabel("Total error (samples)")
 
     ax[1].plot(err_A, marker="x", color="tab:orange", lw=1.5)
-    ax[1].set_title("Σ |ΔA| por señal")
-    ax[1].set_xlabel("Índice de señal")
-    ax[1].set_ylabel("Error total en amplitud")
+    ax[1].set_title("Σ |ΔA| per signal")
+    ax[1].set_xlabel("Signal index")
+    ax[1].set_ylabel("Total amplitude error")
 
     plt.tight_layout()
     plt.show()

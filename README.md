@@ -118,6 +118,10 @@ python -m src.root_reader path/to/events.root --event 350 --output waveform.png
 
 The reader accepts ROOT event trees containing `timestamp`, `signal_ids` and `signal_values`, with configurable tree name and samples per channel. The [ROOT reader tests](.github/workflows/root-reader.yml) verify sample decoding and a generated ROOT fixture. The reconstruction benchmark uses the synthetic data generator; the reader provides a separate interface for compatible experimental files.
 
+## Citation
+
+See [CITATION.cff](CITATION.cff) for software citation metadata.
+
 ## Further reading
 
 [Detailed methodology, figures and experiments](docs/technical_notes.md).

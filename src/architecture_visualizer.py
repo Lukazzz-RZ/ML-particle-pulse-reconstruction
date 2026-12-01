@@ -99,7 +99,7 @@ visualkeras.layered_view(
     **VK
 )
 
-print("✅ Bloques individualizados guardados en 'vis_transformer/'")
+print("Individual blocks saved in 'vis_transformer/'")
 
 # ─────────────────────────────────────────────────────────
 #  4.  LEYENDA GLOBAL  (todas las clases de capa)
@@ -142,4 +142,4 @@ visualkeras.layered_view(
     **VK
 )
 
-print("✅ Leyenda global generada: vis_transformer/legend_layers.png")
+print("Layer legend generated: vis_transformer/legend_layers.png")

@@ -52,21 +52,21 @@ def cargar_resultados(path_csv):
 def plot_errores(df):
 
     if 'norma_deltas' not in df.columns or 'norma_amplis' not in df.columns:
-        print("No hay columnas de errores para plotear.")
+        print("No error columns to plot.")
         return
 
     fig, axs = plt.subplots(1, 2, figsize=(12, 4))
 
     axs[0].plot(df['norma_deltas'], marker='o')
-    axs[0].set_title("Error en tiempos (|Δt|)")
-    axs[0].set_xlabel("Índice de señal")
-    axs[0].set_ylabel("Suma de |Δt|")
+    axs[0].set_title("Timing error (|Δt|)")
+    axs[0].set_xlabel("Signal index")
+    axs[0].set_ylabel("Sum of |Δt|")
     axs[0].grid(True)
 
     axs[1].plot(df['norma_amplis'], marker='o', color='orange')
-    axs[1].set_title("Error en amplitudes (|ΔA|)")
-    axs[1].set_xlabel("Índice de señal")
-    axs[1].set_ylabel("Suma de |ΔA|")
+    axs[1].set_title("Amplitude error (|ΔA|)")
+    axs[1].set_xlabel("Signal index")
+    axs[1].set_ylabel("Sum of |ΔA|")
     axs[1].grid(True)
 
     plt.tight_layout()
@@ -74,7 +74,7 @@ def plot_errores(df):
 
 def visualizar_indice(df, idx):
     if idx < 0 or idx >= len(df):
-        print("Índice fuera de rango.")
+        print("Index out of range.")
         return
 
     fila     = df.iloc[idx]
@@ -82,8 +82,8 @@ def visualizar_indice(df, idx):
     etiqueta = fila['etiqueta']
     fit      = fila['fit_resultado']
 
-    print(f"\n>> Señal {idx}")
-    print(f"Etiqueta  : {etiqueta}")
+    print(f"\n>> Signal {idx}")
+    print(f"Label     : {etiqueta}")
     print(f"Fit       : {fit}")
     print(f"|Δt| total: {fila['norma_deltas']:.2f}, |ΔA| total: {fila['norma_amplis']:.2f}")
 
@@ -101,8 +101,8 @@ def visualizar_indice(df, idx):
         Line2D([0], [0], color='green', linestyle='-', linewidth=2),
         Line2D([0], [0], color='red',   linestyle='-',  linewidth=2)
     ]
-    plt.legend(custom_lines, ['Señal', 'Deltas reales', 'Deltas ajustados'])
-    plt.title(f"Señal {idx}")
+    plt.legend(custom_lines, ['Signal', 'Deltas reales', 'Deltas ajustados'])
+    plt.title(f"Signal {idx}")
     plt.grid(True)
     plt.tight_layout()
     plt.show()
@@ -116,7 +116,7 @@ if __name__ == "__main__":
     path = filedialog.askopenfilename(title="Selecciona archivo de resultados (.csv)", filetypes=[("CSV files", "*.csv")])
     
     if not path:
-        print("No se seleccionó ningún archivo.")
+        print("No file selected.")
         exit()
 
     df = cargar_resultados(path)
@@ -129,4 +129,4 @@ if __name__ == "__main__":
                 break
             visualizar_indice(df, idx)
         except ValueError:
-            print("Entrada no válida.")
+            print("Invalid input.")
