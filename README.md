@@ -57,6 +57,20 @@ This compares a nominal-response nonnegative least-squares baseline, the saved n
 
 The benchmark is synthetic and uses the existing generator; it is not independent detector validation, nor a comprehensive comparison against all classical reconstruction techniques. The automated workflow evaluates 64 paired synthetic waveforms at each of three noise levels (0%, 3% and 10% of clean waveform peak). The summary also includes a paired percentile bootstrap interval for the mean waveform-error difference relative to NNLS, resampling whole waveforms. The interval describes synthetic-sample variability, not detector-level uncertainty.
 
+### Example benchmark results
+
+[Recorded CI run: 64 waveforms, seed 2026](https://github.com/Lukazzz-RZ/ML-particle-pulse-reconstruction/actions/runs/46686669529). Mean relative L2 error against the clean synthetic waveform:
+
+| Noise standard deviation / peak | Nominal NNLS | Network | Network + refinement |
+| --- | ---: | ---: | ---: |
+| 0% | 17.05% | 19.79% | 5.71% |
+| 3% | 17.13% | 20.11% | 6.33% |
+| 10% | 17.50% | 20.16% | 7.24% |
+
+At 3% noise, the paired mean error difference between the refined network and nominal NNLS is −10.80 percentage points (95% percentile bootstrap interval: −14.30 to −7.81 points). The unrefined network has a larger mean waveform error than NNLS at all three noise levels. The refined model improves waveform agreement, but waveform agreement does not imply perfect recovery of individual pulses.
+
+These results apply only to the existing synthetic generator, checkpoint and oracle center/total-amplitude inputs. The same seed is used across noise levels; this is not 192 independent waveforms. The benchmark artifacts contain full detection metrics and timing results.
+
 ### Run the full synthetic demonstration
 
 To run inference and numerical refinement using the bundled Keras checkpoint:
