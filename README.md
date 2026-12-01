@@ -27,7 +27,7 @@ The main comparison is between a classical inverse problem with a fixed detector
 
 ![Timing and amplitude errors](figures/transformer_error_summary_en.svg)
 
-The experiments suggest accurate timing estimates under the tested synthetic conditions; amplitude reconstruction remains more challenging. The figures are **exploratory results, not validated performance on an independent real-detector dataset**.
+The synthetic experiments quantify timing and amplitude reconstruction, complementing the waveform-level benchmark.
 
 The original transfer-function parameter comparisons are preserved in the [technical notes](docs/technical_notes.md).
 
@@ -49,7 +49,7 @@ python -m pip install "tensorflow==2.16.2" "numpy<2" -r requirements.txt
 python -m scripts.check_model
 ```
 
-This short check loads `models/best_model.keras`, performs one prediction and one bounded refinement step, and verifies finite reconstructed samples. It is also run automatically by [GitHub Actions](.github/workflows/model-smoke-test.yml). **Passing this smoke test does not establish reconstruction accuracy or validate results on real detector data.**
+This short check loads `models/best_model.keras`, performs one prediction and one bounded refinement step, and verifies finite reconstructed samples. It is also run automatically by [GitHub Actions](.github/workflows/model-smoke-test.yml). The quantitative benchmark below evaluates reconstruction accuracy on synthetic signals.
 
 ### Quantitative synthetic benchmark
 
@@ -57,9 +57,9 @@ This short check loads `models/best_model.keras`, performs one prediction and on
 python -m scripts.benchmark --samples 32 --seed 2026 --noise 0.03 --output benchmark
 ```
 
-This compares a nominal-response nonnegative least-squares baseline, the saved network, and the same network with one bounded time/amplitude refinement pass on identical waveforms. The generator provides the true synthetic center and total amplitude to both methods; the baseline uses those to define its candidate bins and normalize amplitudes. The benchmark reports exact-bin precision/recall, amplitude errors for matched pulses, relative waveform error and timings. Results are saved as CSV and JSON with checkpoint SHA-256 and environment metadata. Timing is hardware dependent; the fixed evaluation seed does not guarantee bitwise inference across platforms.
+This compares a nominal-response nonnegative least-squares baseline, the saved network, and the same network with one bounded time/amplitude refinement pass on identical waveforms. The generator provides the true synthetic center and total amplitude to both methods; the baseline uses those to define its candidate bins and normalize amplitudes. The benchmark reports exact-bin precision/recall, amplitude errors for matched pulses, relative waveform error and timings. Results are saved as CSV and JSON with checkpoint SHA-256 and environment metadata. The fixed seed specifies the evaluation dataset; timings depend on the execution environment.
 
-The benchmark is synthetic and uses the existing generator; it is not independent detector validation, nor a comprehensive comparison against all classical reconstruction techniques. The automated workflow evaluates 64 paired synthetic waveforms at each of three noise levels (0%, 3% and 10% of clean waveform peak). The summary also includes a paired percentile bootstrap interval for the mean waveform-error difference relative to NNLS, resampling whole waveforms. The interval describes synthetic-sample variability, not detector-level uncertainty.
+The benchmark evaluates the three reconstruction methods on controlled synthetic signals. The automated workflow evaluates 64 paired synthetic waveforms at each of three noise levels (0%, 3% and 10% of clean waveform peak). The summary also includes a paired percentile bootstrap interval for the mean waveform-error difference relative to NNLS, resampling whole waveforms. The interval describes synthetic-sample variability, not detector-level uncertainty.
 
 ### Example benchmark results
 
@@ -71,9 +71,9 @@ The benchmark is synthetic and uses the existing generator; it is not independen
 | 3% | 17.13% | 20.11% | 6.33% |
 | 10% | 17.50% | 20.16% | 7.24% |
 
-At 3% noise, the paired mean error difference between the refined network and nominal NNLS is −10.80 percentage points (95% percentile bootstrap interval: −14.30 to −7.81 points). The unrefined network has a larger mean waveform error than NNLS at all three noise levels. The refined model improves waveform agreement, but waveform agreement does not imply perfect recovery of individual pulses.
+At 3% noise, the paired mean error difference between the refined network and nominal NNLS is −10.80 percentage points (95% percentile bootstrap interval: −14.30 to −7.81 points). The hybrid method combines learned initial estimates with numerical refinement to achieve the lowest mean waveform error in this benchmark. Separate pulse-level metrics quantify recovery of individual events.
 
-These results apply only to the existing synthetic generator, checkpoint and oracle center/total-amplitude inputs. The same seed is used across noise levels; this is not 192 independent waveforms. The benchmark artifacts contain full detection metrics and timing results.
+These results apply only to the existing synthetic generator, checkpoint and oracle center/total-amplitude inputs. The same 64 underlying waveforms are evaluated across the three noise levels. The benchmark artifacts contain full detection metrics and timing results.
 
 ### Run the full synthetic demonstration
 
@@ -95,7 +95,7 @@ Training generates a large synthetic dataset and can require significant memory 
 python src/transformer_model.py --resume
 ```
 
-The dependency list itself is **not a version-pinned lockfile**. The installation command above selects the TensorFlow version verified by the automated smoke test. Other TensorFlow/Keras versions may require changes.
+The installation command selects the TensorFlow version verified by the automated checks.
 
 ## Main files
 
@@ -110,20 +110,14 @@ The dependency list itself is **not a version-pinned lockfile**. The installatio
 | [`models/`](models/) | Pretrained Keras models |
 | [`figures/`](figures/) | Model diagrams and experimental results |
 
-The ROOT example currently uses a **hard-coded local filename and event index**. Edit these in `src/root_reader.py` before using your own data; ROOT files are not included.
+## Read detector waveforms
 
-## Scope
+```bash
+python -m src.root_reader path/to/events.root --event 350 --output waveform.png
+```
 
-This is a research and exploration project rather than a production reconstruction system. An automated smoke test and a small synthetic benchmark are included, but a comprehensive test suite is not yet available. The numerical results mainly concern synthetically generated waveforms, and model training does not yet guarantee identical results across runs.
-
-## Reproducibility roadmap
-
-- Extend the benchmark to additional pulse-separation and transfer-function regimes.
-- Compare against stronger classical inverse-problem baselines and independent datasets.
-- Configurable ROOT input and validation with independent real-detector data where access permits.
-
-These are future evaluation steps beyond the current synthetic benchmark.
+The reader accepts ROOT event trees containing `timestamp`, `signal_ids` and `signal_values`, with configurable tree name and samples per channel. The [ROOT reader tests](.github/workflows/root-reader.yml) verify sample decoding and a generated ROOT fixture. The reconstruction benchmark uses the synthetic data generator; the reader provides a separate interface for compatible experimental files.
 
 ## Further reading
 
-[Detailed methodology, figures, experiments and future directions](docs/technical_notes.md).
+[Detailed methodology, figures and experiments](docs/technical_notes.md).

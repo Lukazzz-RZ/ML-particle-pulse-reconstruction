@@ -1,42 +1,57 @@
-import uproot as urt
+"""Read and plot a selected Micromegas ROOT event.
+
+The input tree must contain timestamp, signal_ids and signal_values branches.
+Each channel contains 512 consecutive samples by default.
+"""
+import argparse
+from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
-dN = 512
+import uproot
 
-class DATA:
-    def __init__(self, t, signal_ids, signal_values):
-        self.t = t
-        self.ids = signal_ids
-        self.channel = {}
+def decode_channels(signal_ids, signal_values, samples=512):
+    ids = np.asarray(signal_ids)
+    raw = np.asarray(signal_values)
+    if samples <= 0 or raw.size != len(ids)*samples:
+        raise ValueError("Sample count does not match the channel layout")
+    if len(np.unique(ids)) != len(ids):
+        raise ValueError("Channel identifiers must be unique within an event")
+    values = raw.astype(np.uint16).astype(np.int16).reshape(len(ids), samples)
+    return {int(key): row for key, row in zip(ids, values)}
 
-        for i, canal_id in enumerate(signal_ids):
-            start = i * dN
-            end = start + dN
-            self.channel[canal_id] = np.array(signal_values[start:end])
+def read_event(path, event, tree_name="events", samples=512):
+    with uproot.open(path) as file:
+        tree = file[tree_name]
+        if not 0 <= event < tree.num_entries:
+            raise IndexError(f"Event index must lie in [0, {tree.num_entries})")
+        arrays = tree.arrays(["timestamp", "signal_ids", "signal_values"],
+                             entry_start=event, entry_stop=event+1, library="ak")
+        return arrays["timestamp"][0], decode_channels(
+            arrays["signal_ids"][0], arrays["signal_values"][0], samples)
 
-file = urt.open("PyProc_IAXO_Fe55_1.4bar_133_Vcmbar_RawSig_Samp20ns_Sha51_Noise30_V2.4.3 (1).root")
-arrays = file["events"].arrays(["timestamp", "signal_ids", "signal_values"], library="np")
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("file", type=Path)
+    parser.add_argument("--event", type=int, default=0)
+    parser.add_argument("--tree", default="events")
+    parser.add_argument("--samples-per-channel", type=int, default=512)
+    parser.add_argument("--output", type=Path, help="Save plot instead of displaying it")
+    args = parser.parse_args()
+    timestamp, channels = read_event(args.file, args.event, args.tree, args.samples_per_channel)
+    fig, ax = plt.subplots(figsize=(10, 4.5), constrained_layout=True)
+    for channel, values in channels.items():
+        ax.plot(values, label=f"Channel {channel}")
+    ax.set(title=f"Detector waveform · event {args.event}", xlabel="Sample index", ylabel="ADC amplitude")
+    ax.grid(alpha=0.25)
+    if channels:
+        ax.legend()
+    print(f"Timestamp: {timestamp}; channels: {len(channels)}")
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(args.output, dpi=180)
+        plt.close(fig)
+    else:
+        plt.show()
 
-datalist = []
-for j in range(len(arrays["timestamp"])):
-    t = arrays["timestamp"][j]
-    ids = arrays["signal_ids"][j]
-    vals = np.array(arrays["signal_values"][j], dtype=np.uint16).astype(np.int16).tolist()
-    datalist.append(DATA(t, ids, vals))
-    
-
-
-evento1 = datalist[350]
-plt.figure()
-for canal in evento1.ids:
-    print(len(evento1.channel[canal]))
-    plt.plot(evento1.channel[canal], label=f"Canal {canal}")
-    plt.legend()
-    plt.title("Señal muestreada en un canal")
-    plt.xlabel("Muestra")
-    plt.ylabel("Amplitud")
-    plt.grid(True)
-    plt.show()
-plt.show()
-
-print()
+if __name__ == "__main__":
+    main()
