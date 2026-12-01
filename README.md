@@ -71,6 +71,18 @@ python -m scripts.benchmark --samples 64 --seed 2026 --noise 0.03 --conditioning
 
 This mode does not use labelled pulse locations or amplitudes during inference. It shares the same estimated inputs between NNLS and the network, reports conditioning error and preprocessing time, and retains the original oracle experiment as a controlled comparison. The network was trained with oracle conditioning, so this is a distribution-shift stress test, not a claim of detector performance. Both modes are run by the benchmark workflow. The table below describes the **original oracle** run only.
 
+### Measured waveform-only stress test
+
+[CI run 46707965158](https://github.com/Lukazzz-RZ/ML-particle-pulse-reconstruction/actions/runs/46707965158), 64 waveforms per noise level, seed 2026. Entries are mean relative L2 clean-waveform error / exact-bin recall:
+
+| Noise | Nominal NNLS | Network | Network + refinement |
+| --- | ---: | ---: | ---: |
+| 0% | 2.33% / 36.28% | 6.50% / 68.73% | 2.76% / 65.49% |
+| 3% | 2.66% / 32.74% | 7.12% / 60.47% | 3.34% / 56.05% |
+| 10% | 4.37% / 26.84% | 7.13% / 64.01% | 4.45% / 55.46% |
+
+At 3% noise, the paired mean waveform-error difference (refined network minus nominal NNLS) is +0.68 percentage points (95% bootstrap interval +0.47 to +0.91 points). At 10% noise the interval includes zero (−0.31 to +0.48 points). NNLS has lower mean waveform error in this experiment; the learned methods have substantially higher exact-bin recall and lower matched-amplitude MAE. Accurate waveform reconstruction and recovery of individual pulses are distinct objectives. Estimated nominal amplitudes can also absorb response mismatch, so the oracle and estimated modes are different conditioning regimes, not nested measures of performance. The run artifacts contain the full metrics.
+
 ### Example benchmark results
 
 [Recorded CI run: 64 waveforms, seed 2026](https://github.com/Lukazzz-RZ/ML-particle-pulse-reconstruction/actions/runs/46686669529). Mean relative L2 error against the clean synthetic waveform:
