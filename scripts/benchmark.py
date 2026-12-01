@@ -29,6 +29,21 @@ def nominal_fit(signal,t,center,total):
         a*=total/a.sum()
     return np.column_stack((bins,a,np.ones(len(bins)),np.full(len(bins),3.),np.full(len(bins),3.)))
 
+def estimate_conditioning(signal, t):
+    """Estimate time and amplitude using only the observed waveform.
+
+    Single nominal impulse matched filter, not an oracle. The center is
+    clipped to the training domain; amplitude is the nonnegative LS scale.
+    """
+    from src.sampler import T_MIN, T_MAX
+    bins = np.arange(T_MIN, T_MAX + 1)
+    design = np.column_stack([H_variable(t-k, 3., 3., 1.) for k in bins])
+    norm = np.sum(design**2, axis=0)
+    scale = np.maximum(0., design.T @ signal / norm)
+    index = np.argmax(scale**2 * norm)
+    return float(bins[index]), float(max(scale[index], 1e-6))
+
+
 def scores(truth,pred):
     a={int(t):float(v) for t,v in truth}
     b={int(t):float(v) for t,v in agrupar_pred(pred,A_min=1.)}
@@ -56,6 +71,7 @@ def main():
     p.add_argument("--samples",type=int,default=32)
     p.add_argument("--seed",type=int,default=2026)
     p.add_argument("--noise",type=float,default=0.03,help="Gaussian noise std / clean waveform peak")
+    p.add_argument("--conditioning", choices=("oracle", "estimated"), default="oracle")
     p.add_argument("--output",type=Path,required=True)
     args=p.parse_args()
     if args.samples<1 or args.noise<0:
@@ -68,17 +84,26 @@ def main():
     rng=np.random.default_rng(args.seed)
     noisy=(sig+args.noise*np.max(np.abs(sig),axis=1,keepdims=True)*rng.normal(size=sig.shape)).astype(np.float32)
     t=np.arange(SIGNAL_LENGTH,dtype=float)
+    # Estimate both conditioning inputs once from each noisy waveform.
+    # Shared preprocessing time is reported separately for both methods.
+    condition_times = []
+    used_centers, used_total = centers.copy(), total.copy()
+    for i in range(args.samples):
+        start = perf_counter()
+        if args.conditioning == "estimated":
+            used_centers[i], used_total[i] = estimate_conditioning(noisy[i], t)
+        condition_times.append(perf_counter()-start)
     # Warm up model inference outside timed comparisons.
-    model([noisy[:1,:,None],centers[:1,None],total[:1,None]],training=False)
+    model([noisy[:1,:,None],used_centers[:1,None],used_total[:1,None]],training=False)
     rows=[]
     for i in range(args.samples):
         truth=labels[i].reshape(-1,2)
         truth=truth[truth[:,1]>0]
         start=perf_counter()
-        nominal=nominal_fit(noisy[i],t,centers[i],total[i])
+        nominal=nominal_fit(noisy[i],t,used_centers[i],used_total[i])
         baseline_time=perf_counter()-start
         start=perf_counter()
-        pred=np.asarray(model([noisy[i:i+1,:,None],centers[i:i+1,None],total[i:i+1,None]],training=False))[0]
+        pred=np.asarray(model([noisy[i:i+1,:,None],used_centers[i:i+1,None],used_total[i:i+1,None]],training=False))[0]
         network_time=perf_counter()-start
         if pred.shape!=(MAX_DELTAS,5) or not np.isfinite(pred).all():
             raise ValueError("Invalid network output")
@@ -92,7 +117,7 @@ def main():
             rows.append({"sample":i,"method":method,**scores(truth,params),
                          "relative_l2_clean":float(np.linalg.norm(wave-sig[i])/np.linalg.norm(sig[i])),
                          "relative_l2_observed":float(np.linalg.norm(wave-noisy[i])/np.linalg.norm(noisy[i])),
-                         "seconds":elapsed})
+                         "seconds":elapsed, "conditioning_seconds":condition_times[i]})
     summary={}
     for method in ("nominal_nnls","network","network_refined"):
         r=[x for x in rows if x["method"]==method]
@@ -113,7 +138,11 @@ def main():
     report={"seed":args.seed,"samples":args.samples,"noise_peak_fraction":args.noise,
             "checkpoint_sha256":hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
             "tensorflow":tf.__version__,"numpy":np.__version__,
-            "evaluation_scope":"Synthetic generator, oracle center and total amplitude given to both methods; exact-bin matching; pulses below amplitude 1 excluded from detection metrics. Not independent detector validation.",
+            "conditioning":args.conditioning,
+            "conditioning_center_mae":float(np.mean(np.abs(used_centers-centers))),
+            "conditioning_total_amplitude_mae":float(np.mean(np.abs(used_total-total))),
+            "mean_conditioning_seconds":float(np.mean(condition_times)),
+            "evaluation_scope":("Synthetic generator; "+args.conditioning+" center and amplitude shared by both methods. Exact-bin matching; pulses below amplitude 1 excluded from detection metrics. Not independent detector validation."),
             "methods":summary,"paired_bootstrap":paired_bootstrap(rows,args.seed)}
     (args.output/"summary.json").write_text(json.dumps(report,indent=2,allow_nan=False)+"\n")
     print(json.dumps(report,indent=2,allow_nan=False))

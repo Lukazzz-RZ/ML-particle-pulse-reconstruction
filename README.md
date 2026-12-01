@@ -61,6 +61,16 @@ This compares a nominal-response nonnegative least-squares baseline, the saved n
 
 The benchmark evaluates the three reconstruction methods on controlled synthetic signals. The automated workflow evaluates 64 paired synthetic waveforms at each of three noise levels (0%, 3% and 10% of clean waveform peak). The summary also includes a paired percentile bootstrap interval for the mean waveform-error difference relative to NNLS, resampling whole waveforms. The interval describes synthetic-sample variability, not detector-level uncertainty.
 
+### Waveform-only conditioning
+
+The original benchmark supplies both methods with the true synthetic center and total amplitude. For a more realistic synthetic stress test, estimate these inputs from the noisy waveform using a single nominal-response matched filter and nonnegative least-squares scale:
+
+```bash
+python -m scripts.benchmark --samples 64 --seed 2026 --noise 0.03 --conditioning estimated --output benchmark_estimated
+```
+
+This mode does not use labelled pulse locations or amplitudes during inference. It shares the same estimated inputs between NNLS and the network, reports conditioning error and preprocessing time, and retains the original oracle experiment as a controlled comparison. The network was trained with oracle conditioning, so this is a distribution-shift stress test, not a claim of detector performance. Both modes are run by the benchmark workflow. The table below describes the **original oracle** run only.
+
 ### Example benchmark results
 
 [Recorded CI run: 64 waveforms, seed 2026](https://github.com/Lukazzz-RZ/ML-particle-pulse-reconstruction/actions/runs/46686669529). Mean relative L2 error against the clean synthetic waveform:
