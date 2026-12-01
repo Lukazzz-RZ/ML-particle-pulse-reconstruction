@@ -1,0 +1,4 @@
+noise_percent,nominal_nnls_error_percent,network_error_percent,refined_error_percent
+0,17.05,19.79,5.71
+3,17.13,20.11,6.33
+10,17.5,20.16,7.24

@@ -4,7 +4,7 @@
 
 This project investigates how to recover individual events from digitized Micromegas-like waveforms. It compares a classical least-squares approach with neural-network models and numerical refinement. Most experiments use **synthetic labelled signals**; ROOT data reading is available as a separate example.
 
-![Overlapping detector pulses](figures/convolved_signal_problem.png)
+![Overlapping detector pulses](figures/convolved_signal_problem_en.svg)
 
 [![Model smoke test](https://github.com/Lukazzz-RZ/ML-particle-pulse-reconstruction/actions/workflows/model-smoke-test.yml/badge.svg)](https://github.com/Lukazzz-RZ/ML-particle-pulse-reconstruction/actions/workflows/model-smoke-test.yml) [![Synthetic benchmark](https://github.com/Lukazzz-RZ/ML-particle-pulse-reconstruction/actions/workflows/benchmark.yml/badge.svg)](https://github.com/Lukazzz-RZ/ML-particle-pulse-reconstruction/actions/workflows/benchmark.yml)
 
@@ -19,13 +19,17 @@ This project investigates how to recover individual events from digitized Microm
 
 ## Results
 
+![Measured synthetic benchmark across three noise levels](figures/synthetic_benchmark_en.svg)
+
+*Measured benchmark results from [CI run 46686669529](https://github.com/Lukazzz-RZ/ML-particle-pulse-reconstruction/actions/runs/46686669529); [plotted values](docs/benchmark_summary.csv). The English historical figures retain their original numerical traces.*
+
 The main comparison is between a classical inverse problem with a fixed detector response and learned reconstruction when response parameters vary. The learned estimates can be used as initial conditions for nonlinear refinement.
 
-![Timing and amplitude errors](figures/transformer_error_summary.png)
+![Timing and amplitude errors](figures/transformer_error_summary_en.svg)
 
 The experiments suggest accurate timing estimates under the tested synthetic conditions; amplitude reconstruction remains more challenging. The figures are **exploratory results, not validated performance on an independent real-detector dataset**.
 
-![Transfer-function parameters](figures/transformer_coefficient_results.png)
+The original transfer-function parameter comparisons are preserved in the [technical notes](docs/technical_notes.md).
 
 For the full scientific discussion, intermediate models and additional plots, see [Detailed project notes](docs/technical_notes.md).
 
