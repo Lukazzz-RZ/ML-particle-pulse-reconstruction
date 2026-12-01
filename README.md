@@ -6,6 +6,8 @@ This project investigates how to recover individual events from digitized Microm
 
 ![Overlapping detector pulses](figures/convolved_signal_problem.png)
 
+[![Model smoke test](https://github.com/Lukazzz-RZ/ML-particle-pulse-reconstruction/actions/workflows/model-smoke-test.yml/badge.svg)](https://github.com/Lukazzz-RZ/ML-particle-pulse-reconstruction/actions/workflows/model-smoke-test.yml) [![Synthetic benchmark](https://github.com/Lukazzz-RZ/ML-particle-pulse-reconstruction/actions/workflows/benchmark.yml/badge.svg)](https://github.com/Lukazzz-RZ/ML-particle-pulse-reconstruction/actions/workflows/benchmark.yml)
+
 ## Approach
 
 - **Fixed detector response:** reconstruct pulse amplitudes using linear least squares.
@@ -44,6 +46,16 @@ python -m scripts.check_model
 ```
 
 This short check loads `models/best_model.keras`, performs one prediction and one bounded refinement step, and verifies finite reconstructed samples. It is also run automatically by [GitHub Actions](.github/workflows/model-smoke-test.yml). **Passing this smoke test does not establish reconstruction accuracy or validate results on real detector data.**
+
+### Quantitative synthetic benchmark
+
+```bash
+python -m scripts.benchmark --samples 32 --seed 2026 --noise 0.03 --output benchmark
+```
+
+This compares a nominal-response nonnegative least-squares baseline, the saved network, and the same network with one bounded time/amplitude refinement pass on identical waveforms. The generator provides the true synthetic center and total amplitude to both methods; the baseline uses those to define its candidate bins and normalize amplitudes. The benchmark reports exact-bin precision/recall, amplitude errors for matched pulses, relative waveform error and timings. Results are saved as CSV and JSON with checkpoint SHA-256 and environment metadata. Timing is hardware dependent; the fixed evaluation seed does not guarantee bitwise inference across platforms.
+
+The benchmark is synthetic and uses the existing generator; it is not independent detector validation, nor a comprehensive comparison against all classical reconstruction techniques. The automated workflow executes eight samples.
 
 ### Run the full synthetic demonstration
 
@@ -84,15 +96,15 @@ The ROOT example currently uses a **hard-coded local filename and event index**.
 
 ## Scope
 
-This is a research and exploration project rather than a production reconstruction system. An automated model-loading and inference smoke test is included, but a quantitative benchmark and a comprehensive test suite are not yet available. The numerical results mainly concern synthetically generated waveforms, and model training does not yet guarantee identical results across runs.
+This is a research and exploration project rather than a production reconstruction system. An automated smoke test and a small synthetic benchmark are included, but a comprehensive test suite is not yet available. The numerical results mainly concern synthetically generated waveforms, and model training does not yet guarantee identical results across runs.
 
 ## Reproducibility roadmap
 
-- Fixed-seed synthetic evaluation dataset with documented noise and pulse-overlap regimes.
-- Comparison of least squares, network predictions and refined estimates using timing/amplitude errors and runtime on the same held-out waveforms.
+- Extend the benchmark to additional noise, pulse separation and transfer-function regimes.
+- Compare against stronger classical inverse-problem baselines and independent datasets.
 - Configurable ROOT input and validation with independent real-detector data where access permits.
 
-These are future evaluation steps, not completed benchmarks.
+These are future evaluation steps beyond the current synthetic benchmark.
 
 ## Further reading
 
