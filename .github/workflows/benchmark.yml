@@ -10,6 +10,10 @@ on:
   workflow_dispatch:
 jobs:
   benchmark:
+    strategy:
+      fail-fast: false
+      matrix:
+        noise: [0.0, 0.03, 0.10]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -18,8 +22,8 @@ jobs:
         with:
           python-version: "3.11"
       - run: python -m pip install "tensorflow-cpu==2.16.2" "numpy<2" scipy pandas matplotlib
-      - run: python -m scripts.benchmark --samples 8 --output benchmark
+      - run: python -m scripts.benchmark --samples 64 --seed 2026 --noise ${{ matrix.noise }} --output benchmark
       - uses: actions/upload-artifact@v4
         with:
-          name: synthetic-benchmark
+          name: synthetic-benchmark-noise-${{ matrix.noise }}
           path: benchmark/

@@ -37,6 +37,20 @@ def scores(truth,pred):
             "matched_amplitude_abs_error":sum(abs(a[t]-b[t]) for t in common),
             "total_amplitude_abs_error":abs(sum(a.values())-sum(b.values()))}
 
+def paired_bootstrap(rows, seed, replicates=2000):
+    """Paired waveform resampling, conditional on this synthetic generator."""
+    baseline=np.array([r["relative_l2_clean"] for r in rows if r["method"]=="nominal_nnls"])
+    rng=np.random.default_rng(seed)
+    result={}
+    for method in ("network","network_refined"):
+        values=np.array([r["relative_l2_clean"] for r in rows if r["method"]==method])
+        delta=values-baseline
+        indices=rng.integers(0,len(delta),size=(replicates,len(delta)))
+        means=delta[indices].mean(axis=1)
+        result[method]={"mean_error_difference_vs_nnls":float(delta.mean()),
+                        "percentile_95_interval":np.quantile(means,[.025,.975]).tolist()}
+    return result
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--samples",type=int,default=32)
@@ -100,7 +114,7 @@ def main():
             "checkpoint_sha256":hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
             "tensorflow":tf.__version__,"numpy":np.__version__,
             "evaluation_scope":"Synthetic generator, oracle center and total amplitude given to both methods; exact-bin matching; pulses below amplitude 1 excluded from detection metrics. Not independent detector validation.",
-            "methods":summary}
+            "methods":summary,"paired_bootstrap":paired_bootstrap(rows,args.seed)}
     (args.output/"summary.json").write_text(json.dumps(report,indent=2,allow_nan=False)+"\n")
     print(json.dumps(report,indent=2,allow_nan=False))
 

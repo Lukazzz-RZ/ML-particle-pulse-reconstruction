@@ -55,7 +55,7 @@ python -m scripts.benchmark --samples 32 --seed 2026 --noise 0.03 --output bench
 
 This compares a nominal-response nonnegative least-squares baseline, the saved network, and the same network with one bounded time/amplitude refinement pass on identical waveforms. The generator provides the true synthetic center and total amplitude to both methods; the baseline uses those to define its candidate bins and normalize amplitudes. The benchmark reports exact-bin precision/recall, amplitude errors for matched pulses, relative waveform error and timings. Results are saved as CSV and JSON with checkpoint SHA-256 and environment metadata. Timing is hardware dependent; the fixed evaluation seed does not guarantee bitwise inference across platforms.
 
-The benchmark is synthetic and uses the existing generator; it is not independent detector validation, nor a comprehensive comparison against all classical reconstruction techniques. The automated workflow executes eight samples.
+The benchmark is synthetic and uses the existing generator; it is not independent detector validation, nor a comprehensive comparison against all classical reconstruction techniques. The automated workflow evaluates 64 paired synthetic waveforms at each of three noise levels (0%, 3% and 10% of clean waveform peak). The summary also includes a paired percentile bootstrap interval for the mean waveform-error difference relative to NNLS, resampling whole waveforms. The interval describes synthetic-sample variability, not detector-level uncertainty.
 
 ### Run the full synthetic demonstration
 
@@ -100,7 +100,7 @@ This is a research and exploration project rather than a production reconstructi
 
 ## Reproducibility roadmap
 
-- Extend the benchmark to additional noise, pulse separation and transfer-function regimes.
+- Extend the benchmark to additional pulse-separation and transfer-function regimes.
 - Compare against stronger classical inverse-problem baselines and independent datasets.
 - Configurable ROOT input and validation with independent real-detector data where access permits.
 
