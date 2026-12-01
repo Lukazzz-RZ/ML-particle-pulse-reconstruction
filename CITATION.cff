@@ -5,4 +5,5 @@ type: software
 authors:
   - family-names: "Ramírez Zalduendo"
     given-names: "Lucas"
+    orcid: "https://orcid.org/0009-0008-4565-1751"
 repository-code: "https://github.com/Lukazzz-RZ/ML-particle-pulse-reconstruction"
